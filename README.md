@@ -166,3 +166,7 @@ Xem [Security Policy](SECURITY.md).
 ## Related project
 
 [Multi-Agent SOAR Wazuh n8n](https://github.com/dan2022005/Multi-Agent-SOAR-Wazuh-n8n) — Security Automation, AI Agents và Incident Response.
+
+---
+
+> **Lưu ý:** Repository này được tạo ra với mục đích học tập và nghiên cứu.
