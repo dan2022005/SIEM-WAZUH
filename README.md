@@ -134,7 +134,7 @@ SIEM-WAZUH/
 │   ├── suricata/
 │   └── yara/
 ├── docs/
-│   ├── images/             # Ảnh thực nghiệm gốc
+│   ├── images/             
 │   ├── architecture.md
 │   ├── deployment.md
 │   └── testing.md
