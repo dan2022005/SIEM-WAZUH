@@ -2,124 +2,98 @@
 
 ![Wazuh](https://img.shields.io/badge/SIEM-Wazuh-00A9E5?style=for-the-badge)
 ![Suricata](https://img.shields.io/badge/NIDS-Suricata-EF7623?style=for-the-badge)
-![YARA](https://img.shields.io/badge/YARA-Quet_tep-8B0000?style=for-the-badge)
-![Linux](https://img.shields.io/badge/He_dieu_hanh-Linux-555555?style=for-the-badge&logo=linux&logoColor=white)
+![YARA](https://img.shields.io/badge/Scanner-YARA-8B0000?style=for-the-badge)
+![Kali Linux](https://img.shields.io/badge/OS-Kali_Linux-555555?style=for-the-badge)
 
-Mô hình giám sát an ninh tập trung trên Linux sử dụng Wazuh, Suricata và YARA. Dự án thực hành thu thập nhật ký, phát hiện sự kiện bất thường và kiểm tra phản hồi chủ động (Active Response) trong môi trường lab.
+Dự án thực hành triển khai hệ thống giám sát an ninh tập trung với Wazuh, kết hợp Suricata để phát hiện xâm nhập mạng và nghiên cứu tích hợp YARA để quét tệp nghi vấn. Lab tập trung vào thu thập nhật ký, phát hiện sự kiện và phản hồi chặn IP.
 
 ## Kiến trúc hệ thống
 
-![Mô hình lab](docs/images/1.png)
+![Mô hình triển khai](docs/images/1.png)
+
+Mô hình gồm ba máy Kali Linux: máy chủ Wazuh All-in-One (Manager, Indexer, Dashboard), máy được giám sát (Wazuh Agent, Suricata và YARA) và máy kiểm thử trong lab.
 
 ```mermaid
 flowchart LR
-    S[Suricata EVE JSON] --> A[Wazuh Agent]
-    L[Nhật ký xác thực Linux] --> A
-    F[Giám sát tính toàn vẹn tệp] --> A
+    L[Nhật ký SSH] --> A[Wazuh Agent]
+    S[Suricata EVE JSON] --> A
+    F[FIM] --> A
     A --> M[Wazuh Manager]
     M -->|Filebeat| I[Wazuh Indexer]
     I --> D[Wazuh Dashboard]
-    M -->|Active Response| A
-    A --> Y[Quét YARA]
-    A --> R[Chặn IP bằng tường lửa]
+    M -->|Active Response| R[Firewall trên endpoint]
+    M -.->|Luồng tích hợp YARA| Y[Quét tệp trên endpoint]
+    Y -.->|Nhật ký kết quả quét| A
 ```
 
-## Môi trường triển khai
+Đường nét đứt biểu diễn luồng tích hợp YARA dự kiến; ảnh hiện có chưa xác nhận kết quả khớp luật YARA.
 
-- Wazuh Central Components và máy Linux cài Wazuh Agent.
-- Suricata giám sát lưu lượng mạng, YARA quét tệp theo chữ ký.
-- Tài liệu lab sử dụng trình cài đặt Wazuh 4.14 và YARA 4.5.5.
+## Triển khai
 
-Xem [hướng dẫn triển khai](docs/deployment.md) để biết các đường dẫn cấu hình và tài liệu cài đặt.
+Xem [hướng dẫn triển khai](docs/deployment.md) để cấu hình thu thập nhật ký, FIM, Suricata và kiểm tra phản hồi chủ động. Các cấu hình trong repo là bản tham khảo, không phải bản xuất đầy đủ từ lab.
 
 ## Kết quả thực nghiệm
 
-| Kịch bản | Nguồn phát hiện | Kết quả ghi nhận |
-| --- | --- | --- |
-| Thay đổi tệp | Wazuh FIM | Cảnh báo thay đổi tệp |
-| SSH Brute Force | Nhật ký xác thực | Cảnh báo và phản hồi firewall |
-| Dò quét mạng | Suricata | Cảnh báo mạng và phản hồi firewall |
-| Tệp nghi vấn | FIM + YARA | Cảnh báo khớp chữ ký |
-
 ### 1. Giám sát tính toàn vẹn tệp (FIM)
 
-Wazuh ghi nhận thay đổi tệp, đường dẫn và thông tin sự kiện trên Dashboard.
+Dashboard ghi nhận các thao tác tạo, sửa và xóa tệp trên endpoint. Các luật tương ứng là `554` (tạo), `550` (sửa) và `553` (xóa).
 
-![Cảnh báo FIM](docs/images/2.png)
+![Sự kiện tạo, sửa và xóa tệp](docs/images/2.png)
 
-### 2. SSH Brute Force
+![Rule ID của các sự kiện FIM](docs/images/2.1.png)
 
-Trong kịch bản thử nghiệm, Wazuh ghi nhận các lần xác thực SSH thất bại và cảnh báo theo luật `5763`. Cấu hình phản hồi trong lab sử dụng `firewall-drop` với thời hạn 180 giây.
+### 2. Phát hiện SSH Brute Force
 
-![Cảnh báo SSH](docs/images/3.png)
+Wazuh phân tích nhật ký xác thực SSH và sinh cảnh báo `5763` (Level 10) khi ghi nhận hành vi dò mật khẩu. Nhật ký phản hồi `651` và bảng iptables cho thấy cơ chế `firewall-drop` đã tạo luật chặn IP trong lab.
+
+![Cảnh báo SSH Brute Force](docs/images/3.png)
 
 <details>
-<summary>Nhật ký và kết quả kiểm tra firewall</summary>
+<summary>Nhật ký phản hồi và kiểm tra tường lửa</summary>
 
-![Nhật ký phản hồi](docs/images/4.png)
+![Cảnh báo firewall-drop](docs/images/4.png)
 
-![Kiểm tra firewall](docs/images/5.png)
+![Luật DROP trong iptables](docs/images/5.png)
 
 </details>
 
-### 3. Phát hiện xâm nhập mạng
+### 3. Phát hiện dò quét mạng với Suricata
 
-Wazuh Agent thu thập sự kiện EVE JSON của Suricata. Kịch bản dò quét trong tài liệu sử dụng luật `86601` và cấu hình phản hồi firewall 180 giây.
+Wazuh Agent chuyển tiếp nhật ký EVE JSON của Suricata về máy chủ. Dashboard hiển thị các cảnh báo mạng với Rule ID `86601`. Ảnh thực nghiệm cũng ghi nhận sự kiện phản hồi `651` và luật DROP trên endpoint.
 
 ![Cảnh báo Suricata](docs/images/6.png)
 
 <details>
-<summary>Kết quả phản hồi</summary>
+<summary>Nhật ký phản hồi và kiểm tra tường lửa</summary>
 
-![Phản hồi mạng](docs/images/7.png)
+![Sự kiện phản hồi firewall](docs/images/7.png)
 
-![Kiểm tra firewall](docs/images/8.png)
+![Luật DROP trong iptables](docs/images/8.png)
 
 </details>
 
-### 4. Tích hợp YARA
+### 4. Giám sát tệp phục vụ tích hợp YARA
 
-Sự kiện thay đổi tệp kích hoạt quét YARA qua Active Response. Kết quả khớp luật được gửi về Wazuh để điều tra.
+FIM ghi nhận tệp được tạo hoặc sửa trong thư mục `/tmp/yara/malware/` với các luật tùy chỉnh `100301` và `100300` (Level 7). Đây là dữ liệu đầu vào cho luồng quét YARA.
 
-![Cảnh báo YARA](docs/images/9.png)
+![Cảnh báo FIM tại thư mục quét YARA](docs/images/9.png)
 
 <details>
-<summary>Chi tiết sự kiện</summary>
+<summary>Chi tiết thay đổi tệp</summary>
 
-![Sự kiện YARA](docs/images/10.png)
+![Thông tin kích thước và hash của tệp](docs/images/10.png)
 
 </details>
 
-## Cấu trúc thư mục
-
-```text
-SIEM-WAZUH/
-├── configs/
-│   ├── wazuh/
-│   │   ├── endpoint-monitoring.example.xml
-│   │   └── suricata-localfile.example.xml
-│   └── yara/
-│       └── benign-test.example.yar
-├── docs/
-│   ├── images/
-│   └── deployment.md
-├── README.md
-└── SECURITY.md
-```
-
-## Cấu hình tham khảo
-
-- [endpoint-monitoring.example.xml](configs/wazuh/endpoint-monitoring.example.xml): thu thập nhật ký xác thực và giám sát thư mục thử.
-- [suricata-localfile.example.xml](configs/wazuh/suricata-localfile.example.xml): thu thập nhật ký EVE JSON.
-- [benign-test.example.yar](configs/yara/benign-test.example.yar): luật kiểm thử vô hại cho luồng quét tệp.
-
-Đây là cấu hình mẫu, không phải bản xuất đầy đủ từ lab. Cần kiểm tra trước khi sử dụng. Kho mã chưa chứa toàn bộ script và cấu hình thực tế.
+Các ảnh trên xác nhận sự kiện FIM, chưa chứng minh YARA đã khớp chữ ký mã độc. Cần bổ sung nhật ký quét và cảnh báo khớp luật để xác nhận toàn bộ luồng tích hợp.
 
 ## Giới hạn
 
-Kết quả được ghi nhận trong môi trường lab. Chưa đo có hệ thống độ chính xác phát hiện, thông lượng và khả năng hoàn tác phản hồi. Việc khớp luật YARA không tự nó chứng minh máy đã bị xâm nhập. Xem [lưu ý bảo mật](SECURITY.md) trước khi bật phản hồi tự động.
+- Kết quả phản hồi firewall được ghi nhận tại thời điểm kiểm thử; chưa có bằng chứng về thời hạn chặn và quá trình tự gỡ chặn.
+- Chưa có đầy đủ cấu hình Custom Rules, Decoder và script Active Response gốc trong repo.
+- Chưa đánh giá định lượng độ chính xác phát hiện hoặc hiệu năng ở quy mô doanh nghiệp.
 
 ## Dự án liên quan
 
-- [Logs Analysis with SIEM Wazuh](https://github.com/dan2022005/Logs-Analysis-with-SIEM-Wazuh) — phân tích và điều tra cảnh báo.
-- [Multi-Agent SOAR Wazuh n8n](https://github.com/dan2022005/Multi-Agent-SOAR-Wazuh-n8n) — tự động hóa ứng phó sự cố.
+- [Logs Analysis with SIEM Wazuh](https://github.com/dan2022005/Logs-Analysis-with-SIEM-Wazuh): phân tích nhật ký và điều tra cảnh báo.
+- [Multi-Agent SOAR Wazuh n8n](https://github.com/dan2022005/Multi-Agent-SOAR-Wazuh-n8n): tự động hóa điều tra và ứng phó sự cố.
