@@ -5,105 +5,103 @@
 ![YARA](https://img.shields.io/badge/Malware_detection-YARA-8B0000?style=for-the-badge)
 ![Linux](https://img.shields.io/badge/OS-Linux-555555?style=for-the-badge&logo=linux&logoColor=white)
 
-A Blue Team lab integrating Wazuh, Suricata and YARA for Linux endpoint monitoring, network intrusion detection and active response.
+Lab Blue Team tích hợp Wazuh, Suricata và YARA để giám sát máy Linux, phát hiện xâm nhập mạng và thực hiện phản hồi chủ động (Active Response).
 
-The project focuses on deploying the monitoring stack and verifying its detection and response capabilities in a controlled lab.
+## Kiến trúc hệ thống
 
-## Architecture
-
-![Lab topology](docs/images/1.png)
+![Mô hình lab](docs/images/1.png)
 
 ```mermaid
 flowchart LR
     S[Suricata EVE JSON] --> A[Wazuh Agent]
-    L[Linux authentication logs] --> A
-    F[File integrity monitoring] --> A
+    L[Nhật ký xác thực Linux] --> A
+    F[File Integrity Monitoring] --> A
     A --> M[Wazuh Manager]
     M -->|Filebeat| I[Wazuh Indexer]
     I --> D[Wazuh Dashboard]
     M -->|Active Response| A
-    A --> Y[YARA scan]
+    A --> Y[Quét YARA]
     A --> R[Firewall drop]
 ```
 
-## Lab setup
+## Môi trường triển khai
 
-- Wazuh central components and Linux endpoint with Wazuh Agent.
-- Suricata for network alerts and YARA for file scanning.
-- Wazuh installation assistant 4.14 and YARA 4.5.5 in the documented setup.
+- Wazuh Central Components và máy Linux cài Wazuh Agent.
+- Suricata giám sát lưu lượng mạng, YARA quét tệp theo chữ ký.
+- Tài liệu lab sử dụng trình cài đặt Wazuh 4.14 và YARA 4.5.5.
 
-See [deployment notes](docs/deployment.md) for configuration paths and setup references.
+Xem [ghi chú triển khai](docs/deployment.md) để biết các đường dẫn cấu hình và tài liệu cài đặt.
 
-## Lab results
+## Kết quả thực nghiệm
 
-| Use case | Detection source | Observed result |
+| Kịch bản | Nguồn phát hiện | Kết quả ghi nhận |
 | --- | --- | --- |
-| File integrity | Wazuh FIM | File change alert |
-| SSH brute force | Authentication logs | Alert and firewall response |
-| Network scanning | Suricata | Network alert and firewall response |
-| Suspicious file | FIM + YARA | Signature match alert |
+| Thay đổi tệp | Wazuh FIM | Cảnh báo thay đổi tệp |
+| SSH Brute Force | Nhật ký xác thực | Cảnh báo và phản hồi firewall |
+| Dò quét mạng | Suricata | Cảnh báo mạng và phản hồi firewall |
+| Tệp nghi vấn | FIM + YARA | Cảnh báo khớp chữ ký |
 
-### File integrity monitoring
+### 1. Giám sát tính toàn vẹn tệp (FIM)
 
-Wazuh monitors file changes and reports the affected path and event details on the dashboard.
+Wazuh ghi nhận thay đổi tệp, đường dẫn và thông tin sự kiện trên Dashboard.
 
-![File integrity alert](docs/images/2.png)
+![Cảnh báo FIM](docs/images/2.png)
 
-### SSH brute force
+### 2. SSH Brute Force
 
-Authentication failures trigger rule `5763`. The lab uses `firewall-drop` with a configured timeout of 180 seconds.
+Các lần xác thực thất bại liên tiếp kích hoạt rule `5763`. Lab cấu hình `firewall-drop` với timeout 180 giây.
 
-![SSH alert](docs/images/3.png)
+![Cảnh báo SSH](docs/images/3.png)
 
 <details>
-<summary>Response evidence</summary>
+<summary>Nhật ký và kết quả kiểm tra firewall</summary>
 
-![Response log](docs/images/4.png)
+![Nhật ký phản hồi](docs/images/4.png)
 
-![Firewall verification](docs/images/5.png)
+![Kiểm tra firewall](docs/images/5.png)
 
 </details>
 
-### Network intrusion detection
+### 3. Phát hiện xâm nhập mạng
 
-Suricata forwards EVE JSON events through the Wazuh Agent. The documented scan test uses rule `86601` and a configured firewall response of 180 seconds.
+Wazuh Agent thu thập sự kiện EVE JSON của Suricata. Kịch bản dò quét trong tài liệu sử dụng rule `86601` và cấu hình phản hồi firewall 180 giây.
 
-![Suricata alert](docs/images/6.png)
+![Cảnh báo Suricata](docs/images/6.png)
 
 <details>
-<summary>Response evidence</summary>
+<summary>Kết quả phản hồi</summary>
 
-![Network response](docs/images/7.png)
+![Phản hồi mạng](docs/images/7.png)
 
-![Firewall verification](docs/images/8.png)
+![Kiểm tra firewall](docs/images/8.png)
 
 </details>
 
-### YARA integration
+### 4. Tích hợp YARA
 
-File changes trigger a YARA scan through Active Response. Matching rules are reported to Wazuh for investigation.
+Sự kiện thay đổi tệp kích hoạt quét YARA qua Active Response. Kết quả khớp luật được gửi về Wazuh để điều tra.
 
-![YARA alert](docs/images/9.png)
+![Cảnh báo YARA](docs/images/9.png)
 
 <details>
-<summary>Alert details</summary>
+<summary>Chi tiết sự kiện</summary>
 
-![YARA event](docs/images/10.png)
+![Sự kiện YARA](docs/images/10.png)
 
 </details>
 
-## Configuration
+## Cấu hình tham khảo
 
-- [`suricata-localfile.example.xml`](configs/wazuh/suricata-localfile.example.xml): EVE JSON collection fragment.
-- [`benign-test.example.yar`](configs/yara/benign-test.example.yar): harmless example rule for testing a scan pipeline.
+- [suricata-localfile.example.xml](configs/wazuh/suricata-localfile.example.xml): thu thập log EVE JSON.
+- [benign-test.example.yar](configs/yara/benign-test.example.yar): luật kiểm thử vô hại cho luồng quét tệp.
 
-These are reference configurations, not a complete export from the deployed lab. Validate them before use. Full deployed scripts and configuration exports are not included.
+Đây là cấu hình mẫu, không phải bản xuất đầy đủ từ lab. Cần kiểm tra trước khi sử dụng. Repo chưa chứa toàn bộ script và cấu hình thực tế.
 
-## Limitations
+## Giới hạn
 
-The results are from a controlled lab. Detection accuracy, throughput and response rollback have not been systematically benchmarked. A YARA match alone does not establish host compromise. See [security notes](SECURITY.md) before enabling automated actions.
+Kết quả được ghi nhận trong môi trường lab. Chưa đo có hệ thống độ chính xác phát hiện, thông lượng và khả năng hoàn tác phản hồi. Việc khớp luật YARA không tự nó chứng minh máy đã bị xâm nhập. Xem [lưu ý bảo mật](SECURITY.md) trước khi bật phản hồi tự động.
 
-## Related projects
+## Dự án liên quan
 
-- [Logs Analysis with SIEM Wazuh](https://github.com/dan2022005/Logs-Analysis-with-SIEM-Wazuh) — alert investigation.
-- [Multi-Agent SOAR Wazuh n8n](https://github.com/dan2022005/Multi-Agent-SOAR-Wazuh-n8n) — security automation.
+- [Logs Analysis with SIEM Wazuh](https://github.com/dan2022005/Logs-Analysis-with-SIEM-Wazuh) — phân tích và điều tra cảnh báo.
+- [Multi-Agent SOAR Wazuh n8n](https://github.com/dan2022005/Multi-Agent-SOAR-Wazuh-n8n) — tự động hóa ứng phó sự cố.

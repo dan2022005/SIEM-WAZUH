@@ -1,21 +1,21 @@
-# Deployment notes
+# Ghi chú triển khai
 
-Reference setup from the Linux lab; use supported OS and matching component versions. These notes are not a tested installation script.
+Tài liệu tham khảo từ lab Linux; sử dụng hệ điều hành được hỗ trợ và các phiên bản thành phần tương thích. Đây không phải script cài đặt đã kiểm thử.
 
 ## Wazuh
 
-Follow the [installation guide](https://documentation.wazuh.com/current/installation-guide/index.html) to install the Indexer, Manager and Dashboard. The documented lab uses the 4.14 installation assistant. Register the Linux agent and verify that it is online. Check collection of authentication logs (`/var/log/auth.log` where applicable).
+Tham khảo [hướng dẫn cài đặt](https://documentation.wazuh.com/current/installation-guide/index.html) để triển khai Indexer, Manager và Dashboard. Tài liệu lab sử dụng trình cài đặt 4.14. Đăng ký Wazuh Agent trên Linux, kiểm tra trạng thái kết nối và thu thập nhật ký xác thực (`/var/log/auth.log` nếu hệ thống sử dụng đường dẫn này).
 
 ## Suricata
 
-Configure the monitored interface, HOME_NET and EVE JSON output using the [Suricata documentation](https://docs.suricata.io/). Add the [localfile fragment](../configs/wazuh/suricata-localfile.example.xml) inside the existing agent configuration (`/var/ossec/etc/ossec.conf`). Validate configuration and permissions before restarting services.
+Cấu hình interface giám sát, HOME_NET và đầu ra EVE JSON theo [tài liệu Suricata](https://docs.suricata.io/). Thêm [đoạn cấu hình localfile](../configs/wazuh/suricata-localfile.example.xml) vào cấu hình Agent hiện có (`/var/ossec/etc/ossec.conf`). Kiểm tra cú pháp và quyền truy cập trước khi khởi động lại dịch vụ.
 
-## FIM and YARA
+## FIM và YARA
 
-Use a dedicated monitored directory rather than the entire root home. Follow the [Wazuh YARA integration guide](https://documentation.wazuh.com/current/proof-of-concept-guide/detect-malware-yara-integration.html) for the scanner, custom rules, decoder and response script. Preserve upstream license notices. Store rules in an administrator-controlled directory. The [example marker rule](../configs/yara/benign-test.example.yar) is provided for harmless testing, not real malware detection.
+Sử dụng thư mục giám sát riêng thay vì toàn bộ thư mục home của root. Tham khảo [hướng dẫn tích hợp YARA của Wazuh](https://documentation.wazuh.com/current/proof-of-concept-guide/detect-malware-yara-integration.html) cho trình quét, custom rules, decoder và script phản hồi. Giữ thông báo bản quyền của mã nguồn bên thứ ba. Lưu luật trong thư mục do quản trị viên kiểm soát. [Luật mẫu](../configs/yara/benign-test.example.yar) chỉ phục vụ kiểm thử vô hại, không phát hiện mã độc thực tế.
 
-## Validation
+## Kiểm tra
 
-Confirm that authentication, FIM and Suricata alerts reach the dashboard. Check rule IDs and decoded source addresses against raw logs. For firewall response, first validate the protected-address allowlist, execution location and rollback in an isolated lab. The recorded timeout was 180 seconds; do not treat it as a verified rollback result.
+Xác nhận cảnh báo xác thực, FIM và Suricata xuất hiện trên Dashboard. Đối chiếu rule ID và địa chỉ nguồn với log gốc. Trước khi bật phản hồi firewall, kiểm tra danh sách địa chỉ được bảo vệ, vị trí thực thi và khả năng hoàn tác trong lab cách ly. Timeout 180 giây trong tài liệu không đồng nghĩa với việc hoàn tác đã được kiểm chứng.
 
-Keep components patched, verify TLS using a trusted CA and avoid publishing enrollment keys or installation archives.
+Cập nhật bản vá, xác thực TLS bằng CA tin cậy và không công khai khóa đăng ký Agent hoặc gói dữ liệu cài đặt.

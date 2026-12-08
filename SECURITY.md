@@ -1,5 +1,5 @@
-# Security
+# Bảo mật
 
-This is a defensive security lab, not a production deployment. Use authorized, isolated environments and harmless test files. Validate inputs, rule mappings and rollback before enabling Active Response. Keep credentials, private logs, certificates and live malware outside Git.
+Dự án phục vụ nghiên cứu phòng thủ trong môi trường lab, chưa sẵn sàng triển khai production. Chỉ kiểm thử trên hệ thống được phép, cách ly và dùng tệp thử vô hại. Kiểm tra đầu vào, ánh xạ rule và khả năng hoàn tác trước khi bật Active Response. Không đưa mật khẩu, nhật ký riêng tư, chứng chỉ hoặc mã độc thật lên Git.
 
-Report security issues privately through GitHub security advisories if enabled; otherwise request a private contact channel. Do not publish credentials or sensitive exploit details in issues.
+Báo cáo lỗ hổng riêng tư qua GitHub Security Advisories nếu đã bật; nếu chưa, đề nghị kênh liên hệ riêng. Không công khai thông tin xác thực hoặc chi tiết khai thác nhạy cảm trong Issues.
