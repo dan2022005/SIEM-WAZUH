@@ -2,10 +2,10 @@
 
 ![Wazuh](https://img.shields.io/badge/SIEM-Wazuh-00A9E5?style=for-the-badge)
 ![Suricata](https://img.shields.io/badge/NIDS-Suricata-EF7623?style=for-the-badge)
-![YARA](https://img.shields.io/badge/Malware_detection-YARA-8B0000?style=for-the-badge)
-![Linux](https://img.shields.io/badge/OS-Linux-555555?style=for-the-badge&logo=linux&logoColor=white)
+![YARA](https://img.shields.io/badge/YARA-Quet_tep-8B0000?style=for-the-badge)
+![Linux](https://img.shields.io/badge/He_dieu_hanh-Linux-555555?style=for-the-badge&logo=linux&logoColor=white)
 
-Lab Blue Team tích hợp Wazuh, Suricata và YARA để giám sát máy Linux, phát hiện xâm nhập mạng và thực hiện phản hồi chủ động (Active Response).
+Mô hình giám sát an ninh tập trung trên Linux sử dụng Wazuh, Suricata và YARA. Dự án thực hành thu thập nhật ký, phát hiện sự kiện bất thường và kiểm tra phản hồi chủ động (Active Response) trong môi trường lab.
 
 ## Kiến trúc hệ thống
 
@@ -15,13 +15,13 @@ Lab Blue Team tích hợp Wazuh, Suricata và YARA để giám sát máy Linux, 
 flowchart LR
     S[Suricata EVE JSON] --> A[Wazuh Agent]
     L[Nhật ký xác thực Linux] --> A
-    F[File Integrity Monitoring] --> A
+    F[Giám sát tính toàn vẹn tệp] --> A
     A --> M[Wazuh Manager]
     M -->|Filebeat| I[Wazuh Indexer]
     I --> D[Wazuh Dashboard]
     M -->|Active Response| A
     A --> Y[Quét YARA]
-    A --> R[Firewall drop]
+    A --> R[Chặn IP bằng tường lửa]
 ```
 
 ## Môi trường triển khai
@@ -30,7 +30,7 @@ flowchart LR
 - Suricata giám sát lưu lượng mạng, YARA quét tệp theo chữ ký.
 - Tài liệu lab sử dụng trình cài đặt Wazuh 4.14 và YARA 4.5.5.
 
-Xem [ghi chú triển khai](docs/deployment.md) để biết các đường dẫn cấu hình và tài liệu cài đặt.
+Xem [hướng dẫn triển khai](docs/deployment.md) để biết các đường dẫn cấu hình và tài liệu cài đặt.
 
 ## Kết quả thực nghiệm
 
@@ -49,7 +49,7 @@ Wazuh ghi nhận thay đổi tệp, đường dẫn và thông tin sự kiện t
 
 ### 2. SSH Brute Force
 
-Các lần xác thực thất bại liên tiếp kích hoạt rule `5763`. Lab cấu hình `firewall-drop` với timeout 180 giây.
+Trong kịch bản thử nghiệm, Wazuh ghi nhận các lần xác thực SSH thất bại và cảnh báo theo luật `5763`. Cấu hình phản hồi trong lab sử dụng `firewall-drop` với thời hạn 180 giây.
 
 ![Cảnh báo SSH](docs/images/3.png)
 
@@ -64,7 +64,7 @@ Các lần xác thực thất bại liên tiếp kích hoạt rule `5763`. Lab c
 
 ### 3. Phát hiện xâm nhập mạng
 
-Wazuh Agent thu thập sự kiện EVE JSON của Suricata. Kịch bản dò quét trong tài liệu sử dụng rule `86601` và cấu hình phản hồi firewall 180 giây.
+Wazuh Agent thu thập sự kiện EVE JSON của Suricata. Kịch bản dò quét trong tài liệu sử dụng luật `86601` và cấu hình phản hồi firewall 180 giây.
 
 ![Cảnh báo Suricata](docs/images/6.png)
 
@@ -92,10 +92,11 @@ Sự kiện thay đổi tệp kích hoạt quét YARA qua Active Response. Kết
 
 ## Cấu hình tham khảo
 
-- [suricata-localfile.example.xml](configs/wazuh/suricata-localfile.example.xml): thu thập log EVE JSON.
+- [endpoint-monitoring.example.xml](configs/wazuh/endpoint-monitoring.example.xml): thu thập nhật ký xác thực và giám sát thư mục thử.
+- [suricata-localfile.example.xml](configs/wazuh/suricata-localfile.example.xml): thu thập nhật ký EVE JSON.
 - [benign-test.example.yar](configs/yara/benign-test.example.yar): luật kiểm thử vô hại cho luồng quét tệp.
 
-Đây là cấu hình mẫu, không phải bản xuất đầy đủ từ lab. Cần kiểm tra trước khi sử dụng. Repo chưa chứa toàn bộ script và cấu hình thực tế.
+Đây là cấu hình mẫu, không phải bản xuất đầy đủ từ lab. Cần kiểm tra trước khi sử dụng. Kho mã chưa chứa toàn bộ script và cấu hình thực tế.
 
 ## Giới hạn
 

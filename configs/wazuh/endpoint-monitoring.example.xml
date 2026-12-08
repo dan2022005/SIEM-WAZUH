@@ -1,0 +1,11 @@
+<!-- Cấu hình tham khảo dựa trên lab gốc; đổi đường dẫn FIM sang thư mục thử riêng.
+     Ghép từng khối vào ossec.conf hiện có, không tạo khối syscheck trùng. -->
+<ossec_config>
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/auth.log</location>
+  </localfile>
+  <syscheck>
+    <directories check_all="yes" realtime="yes">/tmp/yara/malware</directories>
+  </syscheck>
+</ossec_config>
