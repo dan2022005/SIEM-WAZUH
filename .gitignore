@@ -1,0 +1,23 @@
+# Thông tin xác thực
+.env
+.env.*
+*.pem
+*.key
+*.p12
+client.keys
+
+# Nhật ký hệ thống
+*.log
+logs/
+
+# Tệp cài đặt chứa thông tin nhạy cảm
+wazuh-install-files.tar
+
+# Tệp tạm
+*.tmp
+*.bak
+__pycache__/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
