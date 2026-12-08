@@ -90,6 +90,23 @@ Sự kiện thay đổi tệp kích hoạt quét YARA qua Active Response. Kết
 
 </details>
 
+## Cấu trúc thư mục
+
+```text
+SIEM-WAZUH/
+├── configs/
+│   ├── wazuh/
+│   │   ├── endpoint-monitoring.example.xml
+│   │   └── suricata-localfile.example.xml
+│   └── yara/
+│       └── benign-test.example.yar
+├── docs/
+│   ├── images/
+│   └── deployment.md
+├── README.md
+└── SECURITY.md
+```
+
 ## Cấu hình tham khảo
 
 - [endpoint-monitoring.example.xml](configs/wazuh/endpoint-monitoring.example.xml): thu thập nhật ký xác thực và giám sát thư mục thử.
