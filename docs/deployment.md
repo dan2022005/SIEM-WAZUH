@@ -1,31 +1,21 @@
-# Hướng dẫn triển khai
+# Deployment notes
 
-Đây là hướng dẫn tái triển khai dựa trên lab gốc (Wazuh 4.14, YARA 4.5.5), không phải bộ cài đã kiểm thử. Dùng OS được nhà cung cấp hỗ trợ và tài liệu đúng phiên bản.
+Reference setup from the Linux lab; use supported OS and matching component versions. These notes are not a tested installation script.
 
-## 1. Wazuh central components
+## Wazuh
 
-Theo [Wazuh installation guide](https://documentation.wazuh.com/current/installation-guide/index.html), cấu hình tên node và địa chỉ của Indexer, Manager và Dashboard; tạo chứng chỉ, cài Indexer, khởi tạo cluster rồi cài Manager và Dashboard. Lab gốc dùng installation assistant 4.14. Không công bố tệp mật khẩu hoặc tar chứa chứng chỉ. Xác minh TLS bằng CA tin cậy, không dùng bỏ qua kiểm tra chứng chỉ làm mặc định.
+Follow the [installation guide](https://documentation.wazuh.com/current/installation-guide/index.html) to install the Indexer, Manager and Dashboard. The documented lab uses the 4.14 installation assistant. Register the Linux agent and verify that it is online. Check collection of authentication logs (`/var/log/auth.log` where applicable).
 
-## 2. Agent
+## Suricata
 
-Cài gói `wazuh-agent` theo hướng dẫn chính thức, chỉ định manager, đăng ký và kiểm tra agent online. Kiểm tra phiên bản tương thích; duy trì lịch cập nhật bảo mật. Thu thập nhật ký xác thực thích hợp với hệ điều hành (lab gốc dùng `/var/log/auth.log`).
+Configure the monitored interface, HOME_NET and EVE JSON output using the [Suricata documentation](https://docs.suricata.io/). Add the [localfile fragment](../configs/wazuh/suricata-localfile.example.xml) inside the existing agent configuration (`/var/ossec/etc/ossec.conf`). Validate configuration and permissions before restarting services.
 
-## 3. Suricata
+## FIM and YARA
 
-Cài Suricata, cấu hình HOME_NET và giao diện giám sát đúng mạng lab, bật EVE JSON. Thêm fragment [suricata-localfile.example.xml](../configs/wazuh/suricata-localfile.example.xml) vào cấu hình agent hiện hữu. Kiểm tra quyền đọc log tối thiểu, xác thực cấu hình rồi khởi động lại dịch vụ. Xác minh alert nguồn và trường IP trước khi bật phản hồi.
+Use a dedicated monitored directory rather than the entire root home. Follow the [Wazuh YARA integration guide](https://documentation.wazuh.com/current/proof-of-concept-guide/detect-malware-yara-integration.html) for the scanner, custom rules, decoder and response script. Preserve upstream license notices. Store rules in an administrator-controlled directory. The [example marker rule](../configs/yara/benign-test.example.yar) is provided for harmless testing, not real malware detection.
 
-## 4. FIM và YARA
+## Validation
 
-Cài YARA từ nguồn tin cậy. Dùng thư mục theo dõi riêng, lưu rule ở vị trí chỉ quản trị viên được ghi. Lab gốc có rule 100300/100301 cho thay đổi tệp, 108000/108001 cho sự kiện YARA; đối chiếu ID và decoder với phiên bản thực tế. Script gốc mang thông báo GPLv2; xem [tích hợp YARA chính thức](https://documentation.wazuh.com/current/proof-of-concept-guide/detect-malware-yara-integration.html). Không tải mẫu malware thật để kiểm thử thường quy. Có thể dùng [rule marker vô hại](../configs/yara/benign-test.example.yar).
+Confirm that authentication, FIM and Suricata alerts reach the dashboard. Check rule IDs and decoded source addresses against raw logs. For firewall response, first validate the protected-address allowlist, execution location and rollback in an isolated lab. The recorded timeout was 180 seconds; do not treat it as a verified rollback result.
 
-## 5. Active Response
-
-Lab báo cáo dùng firewall-drop cho 5763 và 86601, thời hạn 180 giây. Xác minh nguồn alert, vị trí thực thi, IP được bảo vệ, trạng thái firewall và hoàn tác. Không chép decoder hoặc rule chưa xác thực vào production. Thử trong mạng cô lập và bật cảnh báo trước khi tự động chặn.
-
-## 6. Xác minh
-
-Kiểm tra agent online, event xuất hiện trên Dashboard, rule khớp đúng, phản hồi thực thi tại endpoint dự kiến và rollback thành công. Xem [testing.md](testing.md). Các bước trên chưa được chạy độc lập trên lab của tác giả.
-
-## Thay đổi so với tài liệu gốc
-
-Thay hướng dẫn bỏ qua TLS và tắt cập nhật bằng khuyến nghị an toàn; sửa tên gói agent; không sao chép script bên thứ ba hoặc lệnh tải malware. Cấu hình đầy đủ cần xuất từ máy lab sau khi loại bỏ thông tin nhạy cảm.
+Keep components patched, verify TLS using a trusted CA and avoid publishing enrollment keys or installation archives.
